@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>安心返家大作戰：出院前的最後一道門</title>
+    <!-- 引入 Tailwind CSS 進行排版與響應式設計 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts 思源黑體以提升台灣繁體中文閱讀清晰度 -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        /* 全域字體與高齡/病人友善高對比樣式設定 */
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #F0F7F6;
+            color: #1E293B;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 病房物件互動卡片懸停與點擊效果 */
+        .room-item-card {
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .room-item-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px -6px rgba(13, 148, 136, 0.22);
+        }
+        .room-item-card:active {
+            transform: scale(0.98);
+        }
+
+        /* 密碼鎖按鍵立體感 */
+        .keypad-btn {
+            transition: all 0.12s ease;
+            box-shadow: 0 4px 0 #CBD5E1;
+        }
+        .keypad-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #CBD5E1;
+        }
+
+        /* 動畫效果：提示脈衝與答錯搖晃 */
+        @keyframes pulse-gentle {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.04); }
+        }
+        .animate-pulse-gentle {
+            animation: pulse-gentle 2.5s infinite ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        /* 自訂捲軸美化 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #E2E8F0;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #0D9488;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+    <!-- 頂部導覽列：顯示標題、遊戲進度與設計思考理念按鈕 -->
+    <header class="bg-teal-700 text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+                <div class="bg-white text-teal-700 p-2 rounded-xl shadow-sm">
+                    <!-- 醫療十字心型 SVG 圖示 -->
+                    <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-black tracking-wide">安心返家大作戰</h1>
+                    <p class="text-xs sm:text-sm text-teal-100">出院前的最後一道門｜病人安全衛教解謎</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- 進度指示器 -->
+                <div class="bg-teal-800/80 px-3 py-1.5 rounded-full text-sm sm:text-base font-bold flex items-center gap-1.5 border border-teal-500/40">
+                    <span>線索進度：</span>
+                    <span id="progress-count" class="text-amber-300 text-lg">0 / 4</span>
+                </div>
+                <!-- 課程原型展示用：設計思考理念按鈕 -->
+                <button onclick="openDesignModal()" class="bg-teal-600 hover:bg-teal-500 text-white text-xs sm:text-sm font-bold px-3 py-2 rounded-xl border border-teal-400/50 transition flex items-center gap-1 shadow-sm" title="檢視護理創新與設計思考理念">
+                    <span>💡 設計理念</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要遊戲互動舞台 -->
+    <main class="flex-grow max-w-5xl w-full mx-auto px-4 py-5 sm:py-6 flex flex-col gap-6">
+
+        <!-- 情境故事橫幅 -->
+        <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border-l-8 border-teal-600 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div class="space-y-1">
+                <div class="inline-flex items-center gap-1.5 bg-teal-50 text-teal-800 text-xs sm:text-sm font-bold px-2.5 py-1 rounded-lg">
+                    <span>🏥 護理站出院準備任務</span>
+                </div>
+                <h2 class="text-lg sm:text-xl font-bold text-slate-800">
+                    恭喜您準備出院了！但出口大門上了一道「4位數安全密碼鎖」
+                </h2>
+                <p class="text-slate-600 text-base leading-relaxed">
+                    請點擊下方病房內的 <strong class="text-teal-700 underline decoration-2">4 個關鍵物品</strong>，確認回家後的照顧重點並回答小問題，集齊 <strong class="text-amber-600">4 個密碼數字</strong> 就能打開大門開心回家！
+                </p>
+            </div>
+            <button onclick="showGlobalHint()" class="shrink-0 bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold px-4 py-3 rounded-xl text-base flex items-center gap-2 transition shadow-sm border border-amber-300">
+                <span>🔔 護理師小提示</span>
+            </button>
+        </section>
+
+        <!-- 病房互動場景網格（4個核心物品 + 1個出院大門） -->
+        <section aria-label="病房互動探索區" class="grid grid-cols-1 md:grid-cols-12 gap-5">
+
+            <!-- 左側：4 個病房關鍵衛教物品 (佔 7 欄) -->
+            <div class="md:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+                <!-- 物品 1：床頭藥袋與藥盒 -->
+                <button id="card-item-1" onclick="openItemModal(1)" class="room-item-card text-left bg-white rounded-2xl p-5 shadow-sm border-2 border-teal-100 hover:border-teal-500 flex flex-col justify-between relative overflow-hidden group">
+                    <div id="badge-1" class="hidden absolute top-3 right-3 bg-emerald-600 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow">
+                        ✓ 已取得密碼
+                    </div>
+                    <div>
+                        <div class="w-14 h-14 rounded-2xl bg-sky-100 text-sky-700 flex items-center justify-center text-3xl mb-3 group-hover:scale-110 transition-transform">
+                            💊
+                        </div>
+                        <span class="text-xs font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded">線索一｜用藥安全</span>
+                        <h3 class="text-xl font-black text-slate-800 mt-1.5">床頭藥袋與藥盒</h3>
+                        <p class="text-slate-600 text-base mt-1">檢查出院帶回家的口服藥怎麼吃、忘記吃藥該怎麼辦。</p>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-teal-700 font-bold text-base">
+                        <span id="status-text-1">👉 點擊檢查藥袋</span>
+                        <span id="clue-num-1" class="bg-slate-100 text-slate-400 px-3 py-1 rounded-lg font-black">?</span>
+                    </div>
+                </button>
+
+                <!-- 物品 2：換藥包與傷口照護卡 -->
+                <button id="card-item-2" onclick="openItemModal(2)" class="room-item-card text-left bg-white rounded-2xl p-5 shadow-sm border-2 border-teal-100 hover:border-teal-500 flex flex-col justify-between relative overflow-hidden group">
+                    <div id="badge-2" class="hidden absolute top-3 right-3 bg-emerald-600 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow">
+                        ✓ 已取得密碼
+                    </div>
+                    <div>
+                        <div class="w-14 h-14 rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center text-3xl mb-3 group-hover:scale-110 transition-transform">
+                            🩹
+                        </div>
+                        <span class="text-xs font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded">線索二｜傷口照護</span>
+                        <h3 class="text-xl font-black text-slate-800 mt-1.5">無菌換藥包與圖卡</h3>
+                        <p class="text-slate-600 text-base mt-1">確認回家如何保持傷口乾燥清潔，以及感染紅腫徵兆。</p>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-teal-700 font-bold text-base">
+                        <span id="status-text-2">👉 點擊查看換藥包</span>
+                        <span id="clue-num-2" class="bg-slate-100 text-slate-400 px-3 py-1 rounded-lg font-black">?</span>
+                    </div>
+                </button>
+
+                <!-- 物品 3：居家飲食與活動提醒單 -->
+                <button id="card-item-3" onclick="openItemModal(3)" class="room-item-card text-left bg-white rounded-2xl p-5 shadow-sm border-2 border-teal-100 hover:border-teal-500 flex flex-col justify-between relative overflow-hidden group">
+                    <div id="badge-3" class="hidden absolute top-3 right-3 bg-emerald-600 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow">
+                        ✓ 已取得密碼
+                    </div>
+                    <div>
+                        <div class="w-14 h-14 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-3xl mb-3 group-hover:scale-110 transition-transform">
+                            🚶‍♂️
+                        </div>
+                        <span class="text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded">線索三｜防跌與生活</span>
+                        <h3 class="text-xl font-black text-slate-800 mt-1.5">居家防跌與活動單</h3>
+                        <p class="text-slate-600 text-base mt-1">了解下床安全三部曲與日常飲食原則，避免頭暈跌倒。</p>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-teal-700 font-bold text-base">
+                        <span id="status-text-3">👉 點擊閱讀提醒單</span>
+                        <span id="clue-num-3" class="bg-slate-100 text-slate-400 px-3 py-1 rounded-lg font-black">?</span>
+                    </div>
+                </button>
+
+                <!-- 物品 4：緊急返診紅綠燈卡 -->
+                <button id="card-item-4" onclick="openItemModal(4)" class="room-item-card text-left bg-white rounded-2xl p-5 shadow-sm border-2 border-teal-100 hover:border-teal-500 flex flex-col justify-between relative overflow-hidden group">
+                    <div id="badge-4" class="hidden absolute top-3 right-3 bg-emerald-600 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow">
+                        ✓ 已取得密碼
+                    </div>
+                    <div>
+                        <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-3xl mb-3 group-hover:scale-110 transition-transform">
+                            🚦
+                        </div>
+                        <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">線索四｜返診警訊</span>
+                        <h3 class="text-xl font-black text-slate-800 mt-1.5">返診時機紅綠燈卡</h3>
+                        <p class="text-slate-600 text-base mt-1">分辨哪些症狀在家觀察即可，哪些危險警訊必須立刻回急診。</p>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-teal-700 font-bold text-base">
+                        <span id="status-text-4">👉 點擊查看紅綠燈</span>
+                        <span id="clue-num-4" class="bg-slate-100 text-slate-400 px-3 py-1 rounded-lg font-black">?</span>
+                    </div>
+                </button>
+            </div>
+
+            <!-- 右側：出院安全大門密碼鎖 (佔 5 欄) -->
+            <div class="md:col-span-5 bg-gradient-to-b from-slate-800 to-slate-900 text-white rounded-3xl p-6 shadow-xl flex flex-col justify-between border-4 border-slate-700 relative">
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="bg-amber-500/20 text-amber-300 border border-amber-400/40 text-xs font-bold px-3 py-1 rounded-full">
+                            🚪 出口安全門禁
+                        </span>
+                        <span id="lock-status-label" class="text-rose-400 font-bold text-sm flex items-center gap-1">
+                            🔒 尚未解鎖
+                        </span>
+                    </div>
+                    <h3 class="text-2xl font-black text-white">出院安心密碼鎖</h3>
+                    <p class="text-slate-300 text-sm sm:text-base mt-1">
+                        請依序輸入「線索一 → 線索四」取得的 4 位數密碼：
+                    </p>
+
+                    <!-- 密碼顯示螢幕 -->
+                    <div id="keypad-display-box" class="my-5 bg-slate-950 border-2 border-slate-600 rounded-2xl p-4 flex justify-center gap-3">
+                        <div id="digit-box-0" class="w-12 h-14 sm:w-14 sm:h-16 rounded-xl bg-slate-800 border-2 border-teal-500/50 flex items-center justify-center text-3xl font-black text-teal-300">-</div>
+                        <div id="digit-box-1" class="w-12 h-14 sm:w-14 sm:h-16 rounded-xl bg-slate-800 border-2 border-teal-500/50 flex items-center justify-center text-3xl font-black text-teal-300">-</div>
+                        <div id="digit-box-2" class="w-12 h-14 sm:w-14 sm:h-16 rounded-xl bg-slate-800 border-2 border-teal-500/50 flex items-center justify-center text-3xl font-black text-teal-300">-</div>
+                        <div id="digit-box-3" class="w-12 h-14 sm:w-14 sm:h-16 rounded-xl bg-slate-800 border-2 border-teal-500/50 flex items-center justify-center text-3xl font-black text-teal-300">-</div>
+                    </div>
+
+                    <!-- 動態訊息回饋區 -->
+                    <p id="door-feedback" class="text-center text-sm font-bold text-amber-300 min-h-[1.5rem] mb-3">
+                        請先點選左側病房物品收集密碼！
+                    </p>
+                </div>
+
+                <!-- 大按鍵數字鍵盤（高齡/病人友善大尺寸） -->
+                <div class="grid grid-cols-3 gap-2.5">
+                    <button onclick="pressKey('1')" class="keypad-btn bg-slate-100 hover:bg-white text-slate-900 font-black text-2xl py-3 rounded-xl">1</button>
+                    <button onclick="pressKey('2')" class="keypad-btn bg-slate-100 hover:bg-white text-slate-900 font-black text-2xl py-3 rounded-xl">2</button>
+                    <button onclick="pressKey('3')" class="keypad-btn bg-slate-100 hover:bg-white text-slate-900 font-black text-2xl py-3 rounded-xl">3</button>
+                    <button onclick="pressKey('4')" class="keypad-btn bg-slate-100 hover:bg-white text-slate-900 font-black text-2xl py-3 rounded-xl">4</button>
+                    <button onclick="pressKey('5')" class="keypad-btn bg-slate-100 hover:bg-white text-slate-900 font-black text-2xl py-3 rounded-xl">5</button>
+                    <button onclick="pressKey('6')" class="keypad-btn bg-slate-100 hover:bg-white text-slate-900 font-black text-2xl py-3 rounded-xl">6</button>
+                    <button onclick="pressKey('7')" class="keypad-btn bg-slate-100 hover:bg-white text-slate-900 font-black text-2xl py-3 rounded-xl">7</button>
+                    <button onclick="pressKey('8')" class="keypad-btn bg-slate-100 hover:bg-white text-slate-900 font-black text-2xl py-3 rounded-xl">8</button>
+                    <button onclick="pressKey('9')" class="keypad-btn bg-slate-100 hover:bg-white text-slate-900 font-black text-2xl py-3 rounded-xl">9</button>
+                    <button onclick="clearKeypad()" class="keypad-btn bg-rose-600 hover:bg-rose-500 text-white font-bold text-lg py-3 rounded-xl">清除</button>
+                    <button onclick="pressKey('0')" class="keypad-btn bg-slate-100 hover:bg-white text-slate-900 font-black text-2xl py-3 rounded-xl">0</button>
+                    <button onclick="submitCode()" class="keypad-btn bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-lg py-3 rounded-xl">開門！</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 底部道具欄：出院安心包 -->
+        <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-teal-200">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-2xl">🎒</span>
+                    <div>
+                        <h3 class="text-lg font-black text-slate-800">我的「出院安心包」（已收集的密碼線索）</h3>
+                        <p class="text-xs sm:text-sm text-slate-500">每完成一項衛教確認，重點卡片與密碼就會自動收進這裡</p>
+                    </div>
+                </div>
+
+                <!-- 四格密碼槽 -->
+                <div class="grid grid-cols-4 gap-2 sm:gap-3">
+                    <div id="bag-slot-1" class="bg-slate-50 border-2 border-dashed border-slate-300 rounded-xl px-3 py-2 text-center min-w-[72px]">
+                        <div class="text-xs text-slate-400 font-bold">第1碼</div>
+                        <div class="text-xl font-black text-slate-400 mt-0.5">🔒</div>
+                    </div>
+                    <div id="bag-slot-2" class="bg-slate-50 border-2 border-dashed border-slate-300 rounded-xl px-3 py-2 text-center min-w-[72px]">
+                        <div class="text-xs text-slate-400 font-bold">第2碼</div>
+                        <div class="text-xl font-black text-slate-400 mt-0.5">🔒</div>
+                    </div>
+                    <div id="bag-slot-3" class="bg-slate-50 border-2 border-dashed border-slate-300 rounded-xl px-3 py-2 text-center min-w-[72px]">
+                        <div class="text-xs text-slate-400 font-bold">第3碼</div>
+                        <div class="text-xl font-black text-slate-400 mt-0.5">🔒</div>
+                    </div>
+                    <div id="bag-slot-4" class="bg-slate-50 border-2 border-dashed border-slate-300 rounded-xl px-3 py-2 text-center min-w-[72px]">
+                        <div class="text-xs text-slate-400 font-bold">第4碼</div>
+                        <div class="text-xl font-black text-slate-400 mt-0.5">🔒</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 頁尾版權與教學說明 -->
+    <footer class="text-center text-slate-500 text-xs sm:text-sm py-4 px-4">
+        護理創新與工作設計｜以人為本的出院準備衛教互動原型（分段衛教 × 圖像指引 × Teach-back 回述法）
+    </footer>
+
+    <!-- ==================== 互動彈窗 1：衛教檢視與 Teach-back 小測驗 ==================== -->
+    <div id="item-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-40 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl overflow-hidden my-auto border-2 border-teal-500">
+            <!-- 彈窗頂部標題列 -->
+            <div id="modal-header" class="bg-teal-700 text-white px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <span id="modal-icon" class="text-3xl">💊</span>
+                    <div>
+                        <span id="modal-tag" class="text-xs bg-white/20 px-2.5 py-0.5 rounded-full font-bold">線索一</span>
+                        <h3 id="modal-title" class="text-xl sm:text-2xl font-black mt-0.5">標題</h3>
+                    </div>
+                </div>
+                <button onclick="closeItemModal()" class="bg-white/20 hover:bg-white/30 text-white rounded-xl px-3 py-1.5 font-bold text-base transition">
+                    ✕ 關閉
+                </button>
+            </div>
+
+            <!-- 彈窗內容區（分段衛教＋圖像化卡片） -->
+            <div class="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
+                <!-- 步驟 1：圖文衛教重點 -->
+                <div id="modal-education-content" class="space-y-3">
+                    <!-- 由 JS 動態填入高可讀性圖卡 -->
+                </div>
+
+                <!-- 分隔線 -->
+                <hr class="border-slate-200">
+
+                <!-- 步驟 2：Teach-back 互動確認題 -->
+                <div class="bg-amber-50/90 border-2 border-amber-300 rounded-2xl p-4 sm:p-5 space-y-3">
+                    <div class="flex items-center gap-2 text-amber-900 font-black text-base sm:text-lg">
+                        <span>🗣️ 護理師請您說說看（Teach-back 自我確認）：</span>
+                    </div>
+                    <p id="modal-question" class="text-slate-800 font-bold text-lg leading-snug">
+                        問題內容
+                    </p>
+                    <div id="modal-options" class="space-y-2.5 pt-1">
+                        <!-- 由 JS 動態填入大按鈕選項 -->
+                    </div>
+                    <!-- 答題回饋訊息 -->
+                    <div id="modal-quiz-feedback" class="hidden rounded-xl p-4 text-base font-bold leading-relaxed"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 互動彈窗 2：通關成功（出院安心通行證） ==================== -->
+    <div id="victory-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl overflow-hidden my-auto border-4 border-emerald-500">
+            <div class="bg-gradient-to-r from-teal-600 to-emerald-600 text-white p-6 text-center">
+                <div class="text-5xl mb-2">🎉🏥✨</div>
+                <h2 class="text-2xl sm:text-3xl font-black">恭喜通關！出院安全大門已開啟</h2>
+                <p class="text-teal-50 text-base sm:text-lg mt-1">您已完成所有返家照護確認，祝您早日康復、平安順心！</p>
+            </div>
+
+            <div class="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
+                <!-- 出院安心通行證（Teach-back 摘要卡） -->
+                <div class="bg-teal-50/70 border-2 border-teal-200 rounded-2xl p-5 space-y-3">
+                    <div class="flex items-center justify-between border-b border-teal-200 pb-2">
+                        <h3 class="text-xl font-black text-teal-900">📋 您的專屬「出院安心通行證」</h3>
+                        <span class="bg-teal-700 text-white text-xs font-bold px-3 py-1 rounded-full">密碼：3582</span>
+                    </div>
+                    <ul class="space-y-3 text-base text-slate-800">
+                        <li class="flex items-start gap-2.5 bg-white p-3 rounded-xl shadow-xs">
+                            <span class="text-xl">💊</span>
+                            <div><strong class="text-sky-800">用藥安全（密碼 3）：</strong>按時服藥不隨意停藥；若忘記吃藥且接近下次時間，請跳過該次，<span class="text-rose-600 font-bold">絕不可一次吃兩倍劑量</span>。</div>
+                        </li>
+                        <li class="flex items-start gap-2.5 bg-white p-3 rounded-xl shadow-xs">
+                            <span class="text-xl">🩹</span>
+                            <div><strong class="text-rose-800">傷口照護（密碼 5）：</strong>保持乾燥清潔；若洗澡弄濕紗布，應<span class="text-rose-600 font-bold">立即移除濕紗布、用無菌生理食鹽水清潔並重新換藥</span>。</div>
+                        </li>
+                        <li class="flex items-start gap-2.5 bg-white p-3 rounded-xl shadow-xs">
+                            <span class="text-xl">🚶‍♂️</span>
+                            <div><strong class="text-amber-800">居家防跌（密碼 8）：</strong>遵循下床三部曲，半夜如廁先開小夜燈、<span class="text-rose-600 font-bold">床邊坐穩 1–2 分鐘不頭暈再站起</span>。</div>
+                        </li>
+                        <li class="flex items-start gap-2.5 bg-white p-3 rounded-xl shadow-xs">
+                            <span class="text-xl">🚦</span>
+                            <div><strong class="text-emerald-800">緊急返診（密碼 2）：</strong>若出現<span class="text-rose-600 font-bold">高燒超過 38.5°C 合併寒顫、傷口大量滲血、胸痛或呼吸困難</span>，請立即前往急診。</div>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- 底部操作按鈕 -->
+                <div class="flex flex-col sm:flex-row gap-3 pt-1">
+                    <button onclick="resetGame()" class="flex-1 bg-teal-700 hover:bg-teal-600 text-white font-black text-lg py-3.5 px-5 rounded-2xl shadow transition">
+                        🔄 再玩一次（重新練習）
+                    </button>
+                    <button onclick="openDesignModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-lg py-3.5 px-5 rounded-2xl border border-slate-300 transition">
+                        💡 查看設計思考理念
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 互動彈窗 3：護理創新與設計思考理念說明（簡報展示用） ==================== -->
+    <div id="design-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl overflow-hidden my-auto border-2 border-slate-300">
+            <div class="bg-slate-800 text-white px-6 py-4 flex items-center justify-between">
+                <h3 class="text-xl font-black">💡 護理創新與工作設計｜原型設計理念</h3>
+                <button onclick="closeDesignModal()" class="bg-white/20 hover:bg-white/30 text-white rounded-xl px-3 py-1.5 font-bold text-sm">
+                    ✕ 關閉
+                </button>
+            </div>
+            <div class="p-6 space-y-4 text-slate-700 text-base leading-relaxed max-h-[75vh] overflow-y-auto">
+                <div class="bg-teal-50 border-l-4 border-teal-600 p-4 rounded-r-xl">
+                    <h4 class="font-black text-teal-900">1. 臨床痛點與同理（Empathize & Define）</h4>
+                    <p class="mt-1 text-sm sm:text-base">出院當天護理師常需在短時間內交付大量衛教單張（用藥、換藥、防跌、返診警訊），病人與家屬因焦慮或資訊過載，回家後容易遺忘或執行錯誤，進而增加非計畫性再入院風險。</p>
+                </div>
+                <div class="bg-sky-50 border-l-4 border-sky-600 p-4 rounded-r-xl">
+                    <h4 class="font-black text-sky-900">2. 核心創新策略（Ideate & Prototype）</h4>
+                    <ul class="list-disc list-inside mt-1 space-y-1 text-sm sm:text-base">
+                        <li><strong>分段衛教（Chunking）：</strong>將繁雜的出院須知拆解為 4 個獨立探索物件，降低認知負荷。</li>
+                        <li><strong>圖像化與紅綠燈分級：</strong>使用大字體、高對比色塊與紅綠燈視覺提示，協助長者與家屬快速辨識危險徵兆。</li>
+                        <li><strong>Teach-back 回述法遊戲化：</strong>將傳統單向「聽衛教」轉化為解謎問答，確認病人真正理解關鍵情境（如漏吃藥、紗布弄濕）後才給予通關密碼。</li>
+                    </ul>
+                </div>
+                <div class="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-xl">
+                    <h4 class="font-black text-amber-900">3. 預期成效評估指標（Test & Evaluation）</h4>
+                    <p class="mt-1 text-sm sm:text-base">可評估出院前衛教回述正確率、病人與家屬操作滿意度、護理師重複衛教工時減少比例，以及出院後 72 小時內異常返診諮詢電話之適切性。</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 提示訊息浮動通知（取代 alert） ==================== -->
+    <div id="toast-banner" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-6 py-3.5 rounded-2xl shadow-2xl z-50 hidden items-center gap-3 border border-teal-400 max-w-md w-[90%]">
+        <span id="toast-icon" class="text-2xl">💬</span>
+        <p id="toast-text" class="text-base font-bold leading-snug"></p>
+    </div>
+
+    <!-- ==================== 遊戲核心邏輯腳本 ==================== -->
+    <script>
+        /**
+         * 遊戲資料庫：定義 4 個出院衛教關卡的圖文內容、Teach-back 問題與對應密碼
+         * 正確通關密碼組合：3 - 5 - 8 - 2
+         */
+        const GAME_ITEMS = {
+            1: {
+                id: 1,
+                tag: "線索一｜用藥安全",
+                title: "床頭藥袋與出院藥盒",
+                icon: "💊",
+                digit: "3",
+                eduHtml: `
+                    <div class="bg-sky-50 border border-sky-200 rounded-2xl p-4 space-y-2.5">
+                        <div class="font-black text-sky-900 text-lg">📋 您的出院口服藥重點摘要：</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-base">
+                            <div class="bg-white p-3 rounded-xl border border-sky-100">
+                                <span class="font-bold text-sky-700">1. 降血壓藥（白色圓錠）</span>
+                                <p class="text-slate-600 text-sm mt-1">每天早上飯後 1 顆，請搭配溫開水服用，不可自行停藥。</p>
+                            </div>
+                            <div class="bg-white p-3 rounded-xl border border-sky-100">
+                                <span class="font-bold text-sky-700">2. 口服抗生素（膠囊）</span>
+                                <p class="text-slate-600 text-sm mt-1">每 8 小時 1 顆，必須把整個療程吃完，避免產生抗藥性。</p>
+                            </div>
+                        </div>
+                        <div class="bg-rose-50 text-rose-800 p-3 rounded-xl text-sm font-bold flex items-center gap-2">
+                            <span>⚠️ 用藥黃金原則：</span>
+                            <span>忘記吃藥時，若「已接近下次吃藥時間」，請跳過該次，千萬不可以一次吃兩倍份量！</span>
+                        </div>
+                    </div>
+                `,
+                question: "如果早上忘記吃降血壓藥，直到「下午快吃晚餐（接近下次服藥時間）」才想起來，該怎麼辦？",
+                options: [
+                    { text: "A. 趕快一次補吃兩顆，把早上的份量補回來", correct: false, hint: "這樣會造成血壓降太低而頭暈跌倒喔！請再看一次上方紅色提醒。" },
+                    { text: "B. 跳過早上的那次不補吃，等下次時間到再吃正常 1 顆就好", correct: true, hint: "完全正確！忘記吃藥若已接近下次服藥時間，直接跳過即可，絕不可一次吃雙倍劑量。" },
+                    { text: "C. 既然忘記了，乾脆這幾天都先停藥休息", correct: false, hint: "隨意停用降血壓藥或抗生素很危險喔！請選擇更安全的做法。" }
+                ]
+            },
+            2: {
+                id: 2,
+                tag: "線索二｜傷口照護",
+                title: "無菌換藥包與傷口照護卡",
+                icon: "🩹",
+                digit: "5",
+                eduHtml: `
+                    <div class="bg-rose-50 border border-rose-200 rounded-2xl p-4 space-y-2.5">
+                        <div class="font-black text-rose-900 text-lg">🩹 回家換藥三步驟與感染觀察：</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-sm">
+                            <div class="bg-white p-3 rounded-xl border border-rose-100">
+                                <div class="font-black text-rose-700">步驟 1：洗手與消毒</div>
+                                <p class="text-slate-600 mt-1">肥皂洗手後，用無菌棉棒沾「生理食鹽水」由內往外環形清潔。</p>
+                            </div>
+                            <div class="bg-white p-3 rounded-xl border border-rose-100">
+                                <div class="font-black text-rose-700">步驟 2：覆蓋無菌紗布</div>
+                                <p class="text-slate-600 mt-1">擦藥膏後蓋上乾淨無菌紗布，用紙膠固定，保持傷口乾燥。</p>
+                            </div>
+                            <div class="bg-white p-3 rounded-xl border border-rose-100">
+                                <div class="font-black text-rose-700">步驟 3：觀察感染徵兆</div>
+                                <p class="text-slate-600 mt-1">每天換藥時觀察是否有「紅、腫、熱、痛、化膿異味」。</p>
+                            </div>
+                        </div>
+                        <div class="bg-amber-100 text-amber-950 p-3 rounded-xl text-sm font-bold">
+                            💧 特別注意：洗澡時請用防水敷料保護；若不小心弄濕紗布，細菌容易滋生，必須立刻更換！
+                        </div>
+                    </div>
+                `,
+                question: "回家洗澡時，如果不小心把傷口上的紗布弄濕了，正確的處理方式是？",
+                options: [
+                    { text: "A. 用吹風機把濕紗布吹乾就好，省得再換一次", correct: false, hint: "濕掉的紗布已經失去無菌保護力，吹乾仍容易引起傷口感染喔！" },
+                    { text: "B. 立即撕掉濕紗布，用無菌生理食鹽水清潔並重新換上乾淨紗布", correct: true, hint: "答對了！保持傷口清潔乾燥是預防感染最重要的關鍵。" },
+                    { text: "C. 明天早上起床再換藥，先貼著沒關係", correct: false, hint: "潮濕環境會讓細菌快速繁殖，必須「立刻」重新換藥才安全。" }
+                ]
+            },
+            3: {
+                id: 3,
+                tag: "線索三｜防跌與生活",
+                title: "居家防跌與日常活動提醒單",
+                icon: "🚶‍♂️",
+                digit: "8",
+                eduHtml: `
+                    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-2.5">
+                        <div class="font-black text-amber-900 text-lg">🚶‍♂️ 預防姿勢性低血壓：下床安全三部曲</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-sm">
+                            <div class="bg-white p-3 rounded-xl border border-amber-200 text-center">
+                                <div class="text-2xl mb-1">1️⃣ 躺轉坐</div>
+                                <div class="font-black text-amber-800">床邊靜坐 1–2 分鐘</div>
+                                <p class="text-slate-600 mt-1">醒來先慢慢坐起，雙腳垂放床緣，確認沒有頭暈眼花。</p>
+                            </div>
+                            <div class="bg-white p-3 rounded-xl border border-amber-200 text-center">
+                                <div class="text-2xl mb-1">2️⃣ 扶穩站</div>
+                                <div class="font-black text-amber-800">扶穩床欄或輔具站立</div>
+                                <p class="text-slate-600 mt-1">站起後先停留 30 秒，確認雙腳有力、重心穩固。</p>
+                            </div>
+                            <div class="bg-white p-3 rounded-xl border border-amber-200 text-center">
+                                <div class="text-2xl mb-1">3️⃣ 開燈走</div>
+                                <div class="font-black text-amber-800">保持光線明亮再走動</div>
+                                <p class="text-slate-600 mt-1">穿防滑包鞋，走道不堆雜物，半夜務必開啟小夜燈。</p>
+                            </div>
+                        </div>
+                    </div>
+                `,
+                question: "出院回家後，半夜醒來想下床上廁所，預防跌倒的正確做法是什麼？",
+                options: [
+                    { text: "A. 為了不吵醒家人，摸黑趕快起身衝去廁所", correct: false, hint: "光線昏暗加上突然起身，是長者與術後病人半夜跌倒的最大主因！" },
+                    { text: "B. 先打開床頭小夜燈，在床邊坐 1–2 分鐘確認不頭暈再慢慢站起來走", correct: true, hint: "太棒了！遵循「開燈＋下床三部曲」能有效避免姿勢性低血壓與跌倒。" },
+                    { text: "C. 穿著寬鬆的 hotel 紙拖鞋直接下床", correct: false, hint: "紙拖鞋鞋底滑且不跟腳，容易滑倒，建議穿防滑包鞋。" }
+                ]
+            },
+            4: {
+                id: 4,
+                tag: "線索四｜返診警訊",
+                title: "緊急返診時機紅綠燈卡",
+                icon: "🚦",
+                digit: "2",
+                eduHtml: `
+                    <div class="space-y-2.5">
+                        <div class="font-black text-slate-800 text-lg">🚦 出院後身體狀況紅綠燈判斷：</div>
+                        <div class="bg-emerald-50 border-l-4 border-emerald-600 p-3 rounded-r-xl text-sm">
+                            <span class="font-black text-emerald-800 text-base">🟢 綠燈（安心觀察）：</span>
+                            <span class="text-slate-700">傷口輕微搔癢或微痛、精神與食慾逐漸恢復，請按時服藥並依預約時間回門診。</span>
+                        </div>
+                        <div class="bg-amber-50 border-l-4 border-amber-500 p-3 rounded-r-xl text-sm">
+                            <span class="font-black text-amber-800 text-base">🟡 黃燈（提早回門診 / 電話諮詢）：</span>
+                            <span class="text-slate-700">輕微發燒（37.5–38°C）、食慾持續不佳、排便習慣改變，請聯繫衛教專線或提早掛門診。</span>
+                        </div>
+                        <div class="bg-rose-50 border-l-4 border-rose-600 p-3 rounded-r-xl text-sm">
+                            <span class="font-black text-rose-800 text-base">🔴 紅燈（立即前往急診！）：</span>
+                            <span class="text-slate-700 font-bold">高燒超過 38.5°C 合併發冷寒顫、傷口大量滲血不止、突然胸痛、呼吸困難或意識不清。</span>
+                        </div>
+                    </div>
+                `,
+                question: "回家後如果出現下列哪一種「紅燈警訊」，應該不要再等門診，必須「立刻」前往醫院急診？",
+                options: [
+                    { text: "A. 傷口在癒合過程中覺得有一點點癢癢的", correct: false, hint: "傷口輕微搔癢通常是組織癒合的正常現象（綠燈），請勿抓破皮即可。" },
+                    { text: "B. 體溫燒到 38.8°C 且全身發冷寒顫，或傷口大量滲血止不住", correct: true, hint: "正確！高燒合併寒顫或大量滲血屬於急性感染或出血徵兆，務必立即掛急診。" },
+                    { text: "C. 下午午睡睡太飽，晚上比較晚睡著", correct: false, hint: "這屬於作息調整問題（綠燈），不需前往急診喔。" }
+                ]
+            }
+        };
+
+        // 遊戲狀態管理
+        let solvedItems = { 1: false, 2: false, 3: false, 4: false };
+        let currentInputCode = "";
+        let activeModalItemId = null;
+        let toastTimer = null;
+
+        /**
+         * 顯示畫面下方友善浮動提示訊息（完全取代 alert）
+         */
+        function showToast(icon, message) {
+            const banner = document.getElementById("toast-banner");
+            document.getElementById("toast-icon").textContent = icon;
+            document.getElementById("toast-text").textContent = message;
+            banner.classList.remove("hidden");
+            banner.classList.add("flex");
+
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                banner.classList.add("hidden");
+                banner.classList.remove("flex");
+            }, 3800);
+        }
+
+        /**
+         * 護理師小提示按鈕：引導尚未檢查的項目
+         */
+        function showGlobalHint() {
+            const unsolved = Object.keys(solvedItems).filter(id => !solvedItems[id]);
+            if (unsolved.length === 0) {
+                showToast("🎉", "4 個線索都集齊囉！密碼是「3582」，快去右側密碼鎖輸入開門吧！");
+            } else {
+                const nextItem = GAME_ITEMS[unsolved[0]];
+                showToast("👩‍⚕️", `還有 ${unsolved.length} 項未確認喔！建議先點擊「${nextItem.title}」看看。`);
+            }
+        }
+
+        /**
+         * 開啟指定病房物品的衛教與 Teach-back 測驗彈窗
+         */
+        function openItemModal(itemId) {
+            activeModalItemId = itemId;
+            const item = GAME_ITEMS[itemId];
+
+            document.getElementById("modal-icon").textContent = item.icon;
+            document.getElementById("modal-tag").textContent = item.tag;
+            document.getElementById("modal-title").textContent = item.title;
+            document.getElementById("modal-education-content").innerHTML = item.eduHtml;
+            document.getElementById("modal-question").textContent = item.question;
+
+            const optionsContainer = document.getElementById("modal-options");
+            optionsContainer.innerHTML = "";
+
+            const feedbackBox = document.getElementById("modal-quiz-feedback");
+            feedbackBox.classList.add("hidden");
+
+            item.options.forEach((opt, idx) => {
+                const btn = document.createElement("button");
+                btn.className = "w-full text-left bg-white hover:bg-teal-50 border-2 border-slate-300 hover:border-teal-600 rounded-xl p-3.5 sm:p-4 text-base font-bold text-slate-800 transition shadow-xs flex items-center justify-between gap-2";
+                btn.innerHTML = `<span>${opt.text}</span>`;
+                btn.onclick = () => handleQuizAnswer(itemId, idx, btn);
+                optionsContainer.appendChild(btn);
+            });
+
+            // 如果該題已經答對過，直接顯示已獲得密碼提示
+            if (solvedItems[itemId]) {
+                feedbackBox.className = "rounded-xl p-4 text-base font-bold leading-relaxed bg-emerald-100 text-emerald-900 border border-emerald-400 block";
+                feedbackBox.innerHTML = `✅ 您已完成此項確認！本關密碼數字為：<span class="text-2xl font-black text-emerald-700 underline mx-1">${item.digit}</span>`;
+            }
+
+            document.getElementById("item-modal").classList.remove("hidden");
+        }
+
+        /**
+         * 關閉物品衛教彈窗
+         */
+        function closeItemModal() {
+            document.getElementById("item-modal").classList.add("hidden");
+            activeModalItemId = null;
+        }
+
+        /**
+         * 處理 Teach-back 問答選項點擊
+         */
+        function handleQuizAnswer(itemId, optionIndex, clickedBtn) {
+            const item = GAME_ITEMS[itemId];
+            const selected = item.options[optionIndex];
+            const feedbackBox = document.getElementById("modal-quiz-feedback");
+
+            if (selected.correct) {
+                // 標記為已解決
+                solvedItems[itemId] = true;
+                updateProgressUI();
+
+                // 更新選項按鈕外觀
+                clickedBtn.classList.remove("bg-white", "border-slate-300");
+                clickedBtn.classList.add("bg-emerald-600", "border-emerald-700", "text-white");
+
+                feedbackBox.className = "rounded-xl p-4 text-base font-bold leading-relaxed bg-emerald-100 text-emerald-950 border-2 border-emerald-500 block";
+                feedbackBox.innerHTML = `
+                    <div>🎉 ${selected.hint}</div>
+                    <div class="mt-2 pt-2 border-t border-emerald-300 flex flex-wrap items-center justify-between gap-2">
+                        <span>🔑 獲得第 ${itemId} 碼密碼：<strong class="text-2xl font-black text-rose-600 bg-white px-3 py-0.5 rounded-lg shadow-xs">${item.digit}</strong>（已收進安心包）</span>
+                        <button onclick="closeItemModal()" class="bg-teal-700 hover:bg-teal-600 text-white px-4 py-2 rounded-xl text-sm font-black shadow">
+                            繼續探索病房 ➔
+                        </button>
+                    </div>
+                `;
+            } else {
+                // 答錯溫和引導
+                clickedBtn.classList.add("animate-shake", "border-rose-500", "bg-rose-50");
+                setTimeout(() => clickedBtn.classList.remove("animate-shake"), 450);
+
+                feedbackBox.className = "rounded-xl p-4 text-base font-bold leading-relaxed bg-rose-100 text-rose-900 border border-rose-300 block";
+                feedbackBox.innerHTML = `💡 再想一想喔：${selected.hint}`;
+            }
+        }
+
+        /**
+         * 更新主畫面的探索進度、物品卡片狀態與底部道具欄
+         */
+        function updateProgressUI() {
+            let count = 0;
+            for (let id = 1; id <= 4; id++) {
+                if (solvedItems[id]) {
+                    count++;
+                    const item = GAME_ITEMS[id];
+
+                    // 更新卡片狀態
+                    document.getElementById(`badge-${id}`).classList.remove("hidden");
+                    document.getElementById(`card-item-${id}`).classList.add("border-emerald-500", "bg-emerald-50/30");
+                    document.getElementById(`status-text-${id}`).textContent = "✅ 已完成確認";
+                    document.getElementById(`status-text-${id}`).className = "text-emerald-700 font-black text-base";
+
+                    const clueBadge = document.getElementById(`clue-num-${id}`);
+                    clueBadge.textContent = `密碼 ${item.digit}`;
+                    clueBadge.className = "bg-emerald-600 text-white px-3 py-1 rounded-lg font-black shadow-xs";
+
+                    // 更新底部出院安心包道具槽
+                    const slot = document.getElementById(`bag-slot-${id}`);
+                    slot.className = "bg-teal-50 border-2 border-teal-500 rounded-xl px-3 py-2 text-center min-w-[72px] shadow-xs";
+                    slot.innerHTML = `
+                        <div class="text-xs text-teal-800 font-bold">第${id}碼</div>
+                        <div class="text-2xl font-black text-teal-700 mt-0.5">${item.digit}</div>
+                    `;
+                }
+            }
+
+            document.getElementById("progress-count").textContent = `${count} / 4`;
+
+            if (count === 4) {
+                const doorFeedback = document.getElementById("door-feedback");
+                doorFeedback.textContent = "✨ 4 個密碼都收集齊全了！請輸入密碼打開大門！";
+                doorFeedback.className = "text-center text-sm font-black text-emerald-400 min-h-[1.5rem] mb-3 animate-pulse-gentle";
+            }
+        }
+
+        /**
+         * 大門密碼鎖：按下數字鍵
+         */
+        function pressKey(num) {
+            if (currentInputCode.length < 4) {
+                currentInputCode += num;
+                renderKeypadDisplay();
+            }
+        }
+
+        /**
+         * 大門密碼鎖：清除輸入
+         */
+        function clearKeypad() {
+            currentInputCode = "";
+            renderKeypadDisplay();
+            document.getElementById("door-feedback").textContent = "已清除，請重新輸入 4 位數密碼";
+        }
+
+        /**
+         * 更新密碼鎖螢幕顯示
+         */
+        function renderKeypadDisplay() {
+            for (let i = 0; i < 4; i++) {
+                const box = document.getElementById(`digit-box-${i}`);
+                if (currentInputCode[i]) {
+                    box.textContent = currentInputCode[i];
+                    box.classList.add("bg-teal-900/60", "border-teal-400");
+                } else {
+                    box.textContent = "-";
+                    box.classList.remove("bg-teal-900/60", "border-teal-400");
+                }
+            }
+        }
+
+        /**
+         * 提交大門密碼驗證
+         */
+        function submitCode() {
+            const feedback = document.getElementById("door-feedback");
+            const displayBox = document.getElementById("keypad-display-box");
+
+            if (currentInputCode.length < 4) {
+                displayBox.classList.add("animate-shake");
+                setTimeout(() => displayBox.classList.remove("animate-shake"), 400);
+                feedback.textContent = "⚠️ 密碼需要 4 個數字喔！請先完成左側 4 項確認。";
+                feedback.className = "text-center text-sm font-bold text-amber-300 min-h-[1.5rem] mb-3";
+                return;
+            }
+
+            if (currentInputCode === "3582") {
+                // 解鎖成功！
+                const lockLabel = document.getElementById("lock-status-label");
+                lockLabel.textContent = "🔓 已安全解鎖";
+                lockLabel.className = "text-emerald-400 font-bold text-sm flex items-center gap-1";
+
+                feedback.textContent = "🎉 密碼正確！大門開啟中...";
+                feedback.className = "text-center text-base font-black text-emerald-400 min-h-[1.5rem] mb-3";
+
+                setTimeout(() => {
+                    document.getElementById("victory-modal").classList.remove("hidden");
+                }, 450);
+            } else {
+                // 密碼錯誤回饋
+                displayBox.classList.add("animate-shake");
+                setTimeout(() => displayBox.classList.remove("animate-shake"), 400);
+                feedback.textContent = "❌ 密碼不對喔！請依序檢查「線索一到四」的數字。";
+                feedback.className = "text-center text-sm font-bold text-rose-400 min-h-[1.5rem] mb-3";
+                currentInputCode = "";
+                setTimeout(renderKeypadDisplay, 600);
+            }
+        }
+
+        /**
+         * 設計理念彈窗控制
+         */
+        function openDesignModal() {
+            document.getElementById("design-modal").classList.remove("hidden");
+        }
+        function closeDesignModal() {
+            document.getElementById("design-modal").classList.add("hidden");
+        }
+
+        /**
+         * 重新開始遊戲
+         */
+        function resetGame() {
+            solvedItems = { 1: false, 2: false, 3: false, 4: false };
+            currentInputCode = "";
+            renderKeypadDisplay();
+
+            for (let id = 1; id <= 4; id++) {
+                document.getElementById(`badge-${id}`).classList.add("hidden");
+                document.getElementById(`card-item-${id}`).classList.remove("border-emerald-500", "bg-emerald-50/30");
+                const defaultLabels = {
+                    1: "👉 點擊檢查藥袋",
+                    2: "👉 點擊查看換藥包",
+                    3: "👉 點擊閱讀提醒單",
+                    4: "👉 點擊查看紅綠燈"
+                };
+                const statusEl = document.getElementById(`status-text-${id}`);
+                statusEl.textContent = defaultLabels[id];
+                statusEl.className = "text-teal-700 font-bold text-base";
+
+                const clueBadge = document.getElementById(`clue-num-${id}`);
+                clueBadge.textContent = "?";
+                clueBadge.className = "bg-slate-100 text-slate-400 px-3 py-1 rounded-lg font-black";
+
+                const slot = document.getElementById(`bag-slot-${id}`);
+                slot.className = "bg-slate-50 border-2 border-dashed border-slate-300 rounded-xl px-3 py-2 text-center min-w-[72px]";
+                slot.innerHTML = `
+                    <div class="text-xs text-slate-400 font-bold">第${id}碼</div>
+                    <div class="text-xl font-black text-slate-400 mt-0.5">🔒</div>
+                `;
+            }
+
+            document.getElementById("progress-count").textContent = "0 / 4";
+            const lockLabel = document.getElementById("lock-status-label");
+            lockLabel.textContent = "🔒 尚未解鎖";
+            lockLabel.className = "text-rose-400 font-bold text-sm flex items-center gap-1";
+
+            const doorFeedback = document.getElementById("door-feedback");
+            doorFeedback.textContent = "請先點選左側病房物品收集密碼！";
+            doorFeedback.className = "text-center text-sm font-bold text-amber-300 min-h-[1.5rem] mb-3";
+
+            document.getElementById("victory-modal").classList.add("hidden");
+            showToast("🔄", "遊戲已重新開始，歡迎再次練習出院安全檢查！");
+        }
+    </script>
+</body>
+</html>
